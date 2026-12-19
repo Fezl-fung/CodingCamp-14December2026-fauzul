@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>To-Do List Life Dashboard</title>
+<meta name="claude:search" content="A personal life dashboard web page with a live clock and greeting, a 25-minute focus timer, a to-do list with add, edit, complete and delete, and a quick links panel. Light and dark themes, saves to the browser. Resembles a productivity start page or daily planner.">
+<style>
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#1f2a2e;--mute:#6b7478;--line:#e4ded0;--accent:#1f6f5c;--accent-ink:#fff;--warn:#c4552d;--soft:#e6f0ec}
+[data-theme=dark]{--bg:#12191b;--card:#1b2427;--ink:#e9efef;--mute:#91a0a4;--line:#2a3639;--accent:#4cc3a3;--accent-ink:#0b1513;--warn:#ef8a62;--soft:#20322d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.5}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1040px;margin:0 auto;padding:24px 18px 48px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.time{font-size:clamp(2.6rem,8vw,4.2rem);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.date{color:var(--mute);margin-top:6px}
+.greet{font-size:1.25rem;margin-top:14px}
+.greet input{font:inherit;font-weight:600;color:var(--accent);background:transparent;border:0;border-bottom:1px dashed var(--mute);width:9ch;padding:0 2px}
+.greet input:focus{outline:2px solid var(--accent);border-bottom-color:transparent;border-radius:3px}
+button{font:inherit;cursor:pointer}
+.theme{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 16px}
+.grid{display:grid;grid-template-columns:1fr 1.5fr;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h2{margin:0 0 14px;font-size:1rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.span2{grid-column:1/-1}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+</style>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <div class="time" id="clock">--:--</div>
+      <div class="date" id="date"></div>
+      <div class="greet"><span id="hello">Hello</span>, <input id="name" maxlength="20" placeholder="your name" aria-label="Your name"></div>
+    </div>
+    <button class="theme" id="theme" type="button" aria-label="Toggle light or dark theme">Dark mode</button>
+  </header>
+
+<style>
+.timer{text-align:center}
+.tnum{font-size:3.4rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:4px 0 12px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:9px 16px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,.theme:focus-visible,.icon:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.preset{margin-top:12px;color:var(--mute);font-size:.9rem}
+.preset input{width:4.2ch;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+</style>
+  <div class="grid">
+    <section class="card timer" aria-labelledby="h-focus">
+      <h2 id="h-focus">Focus Timer</h2>
+      <div class="tnum" id="tnum" role="timer" aria-live="off">25:00</div>
+      <div class="row">
+        <button class="btn" id="tstart" type="button">Start</button>
+        <button class="btn ghost" id="tstop" type="button">Stop</button>
+        <button class="btn ghost" id="treset" type="button">Reset</button>
+      </div>
+      <div class="preset">Minutes: <input id="tmin" type="number" min="1" max="120" value="25" aria-label="Timer minutes"></div>
+      <div class="preset" id="tmsg" aria-live="polite"></div>
+    </section>
+
+<style>
+.add{display:flex;gap:8px;margin-bottom:6px}
+.add input[type=text]{flex:1;min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.add input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.err{color:var(--warn);font-size:.88rem;min-height:1.3em;margin:0 0 6px}
+.stats{color:var(--mute);font-size:.9rem;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;flex:1;min-width:80px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+ul{list-style:none;margin:0;padding:0}
+.todo{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.todo:last-child{border-bottom:0}
+.todo input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.todo .t{flex:1;min-width:0;word-break:break-word}
+.todo.done .t{text-decoration:line-through;color:var(--mute)}
+.todo .edit{flex:1;font:inherit;padding:4px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+.icon{background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:4px 9px;font-size:.85rem}
+.icon:hover{color:var(--ink);border-color:var(--mute)}
+.icon.del:hover{color:var(--warn);border-color:var(--warn)}
+.empty{color:var(--mute);padding:14px 0;text-align:center}
+.filters{display:flex;gap:6px;margin-bottom:8px}
+.filters button{background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:999px;padding:3px 12px;font-size:.85rem}
+.filters button[aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+</style>
+    <section class="card" aria-labelledby="h-todo">
+      <h2 id="h-todo">To-Do List</h2>
+      <form class="add" id="addform">
+        <input type="text" id="newtask" maxlength="120" placeholder="What needs to get done?" aria-label="New task" autocomplete="off">
+        <button class="btn" type="submit">Add</button>
+      </form>
+      <p class="err" id="err" role="alert"></p>
+      <div class="filters" id="filters">
+        <button type="button" data-f="all" aria-pressed="true">All</button>
+        <button type="button" data-f="open" aria-pressed="false">Open</button>
+        <button type="button" data-f="done" aria-pressed="false">Done</button>
+      </div>
+      <div class="stats"><span id="count">0 of 0 done</span><div class="bar"><i id="prog"></i></div><button class="icon" id="clear" type="button">Clear done</button></div>
+      <ul id="list"></ul>
+    </section>
+
+<style>
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.link{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 14px}
+.link a{color:var(--accent);text-decoration:none;font-weight:600}
+.link a:hover{text-decoration:underline}
+.link button{border:0;background:transparent;color:var(--mute);padding:0 4px;font-size:1rem;line-height:1}
+.link button:hover{color:var(--warn)}
+.lform{display:grid;grid-template-columns:1fr 2fr auto;gap:8px}
+.lform input{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-width:0}
+@media (max-width:560px){.lform{grid-template-columns:1fr}}
+</style>
+    <section class="card span2" aria-labelledby="h-links">
+      <h2 id="h-links">Quick Links</h2>
+      <div class="links" id="links"></div>
+      <form class="lform" id="lform">
+        <input type="text" id="lname" maxlength="24" placeholder="Label" aria-label="Link label" required>
+        <input type="url" id="lurl" placeholder="https://example.com" aria-label="Link URL" required>
+        <button class="btn" type="submit">Add link</button>
+      </form>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+  function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  function pad(n){return n<10?'0'+n:''+n}
+
+  /* Theme */
+  var theme=load('ld.theme',null)||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  function applyTheme(){document.documentElement.setAttribute('data-theme',theme);$('theme').textContent=theme==='dark'?'Light mode':'Dark mode'}
+  $('theme').onclick=function(){theme=theme==='dark'?'light':'dark';save('ld.theme',theme);applyTheme()};
+  applyTheme();
+
+  /* Clock + greeting */
+  var days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function tick(){
+    var d=new Date(),h=d.getHours();
+    $('clock').textContent=pad(h)+':'+pad(d.getMinutes());
+    $('date').textContent=days[d.getDay()]+', '+d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear();
+    $('hello').textContent=h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night';
+  }
+  tick();setInterval(tick,1000);
+  $('name').value=load('ld.name','');
+  $('name').oninput=function(){save('ld.name',this.value)};
+
+  /* Focus timer */
+  var mins=load('ld.mins',25),left=mins*60,iv=null;
+  $('tmin').value=mins;
+  function showT(){$('tnum').textContent=pad(Math.floor(left/60))+':'+pad(left%60);document.title=iv?$('tnum').textContent+' · Focus':'To-Do List Life Dashboard'}
+  function stopT(){clearInterval(iv);iv=null;showT()}
+  $('tstart').onclick=function(){
+    if(iv)return;$('tmsg').textContent='';
+    if(left<=0)left=mins*60;
+    iv=setInterval(function(){
+      left--;
+      if(left<=0){left=0;stopT();$('tmsg').textContent='Time is up. Take a short break!';return}
+      showT();
+    },1000);showT();
+  };
+  $('tstop').onclick=stopT;
+  $('treset').onclick=function(){stopT();left=mins*60;$('tmsg').textContent='';showT()};
+  $('tmin').onchange=function(){
+    var v=Math.max(1,Math.min(120,parseInt(this.value,10)||25));
+    mins=v;this.value=v;save('ld.mins',v);stopT();left=v*60;showT();
+  };
+  showT();
+
+  /* To-do */
+  var todos=load('ld.todos',[]),filter='all',editing=null;
+  function saveT(){save('ld.todos',todos)}
+  function render(){
+    var ul=$('list');ul.innerHTML='';
+    var shown=todos.filter(function(t){return filter==='all'||(filter==='done'?t.done:!t.done)});
+    if(!shown.length){var e=document.createElement('li');e.className='empty';e.textContent=todos.length?'Nothing in this view.':'No tasks yet. Add your first one above.';ul.appendChild(e)}
+    shown.forEach(function(t){
+      var li=document.createElement('li');li.className='todo'+(t.done?' done':'');
+      var cb=document.createElement('input');cb.type='checkbox';cb.checked=t.done;cb.setAttribute('aria-label','Mark done: '+t.text);
+      cb.onchange=function(){t.done=cb.checked;saveT();render()};
+      li.appendChild(cb);
+      if(editing===t.id){
+        var inp=document.createElement('input');inp.className='edit';inp.value=t.text;inp.maxLength=120;inp.setAttribute('aria-label','Edit task');
+        function commit(){var v=inp.value.trim();if(v&&!dup(v,t.id))t.text=v;editing=null;saveT();render()}
+        inp.onkeydown=function(e){if(e.key==='Enter')commit();if(e.key==='Escape'){editing=null;render()}};
+        li.appendChild(inp);
+        var ok=document.createElement('button');ok.className='icon';ok.textContent='Save';ok.onclick=commit;li.appendChild(ok);
+        setTimeout(function(){inp.focus();inp.select()},0);
+      }else{
+        var s=document.createElement('span');s.className='t';s.textContent=t.text;li.appendChild(s);
+        var ed=document.createElement('button');ed.className='icon';ed.textContent='Edit';ed.onclick=function(){editing=t.id;render()};li.appendChild(ed);
+        var dl=document.createElement('button');dl.className='icon del';dl.textContent='Delete';dl.onclick=function(){todos=todos.filter(function(x){return x!==t});saveT();render()};li.appendChild(dl);
+      }
+      ul.appendChild(li);
+    });
+    var d=todos.filter(function(t){return t.done}).length;
+    $('count').textContent=d+' of '+todos.length+' done';
+    $('prog').style.width=todos.length?Math.round(d/todos.length*100)+'%':'0';
+  }
+  function dup(v,id){return todos.some(function(t){return t.id!==id&&t.text.toLowerCase()===v.toLowerCase()})}
+  $('addform').onsubmit=function(e){
+    e.preventDefault();
+    var v=$('newtask').value.trim();
+    if(!v){$('err').textContent='Please type a task first.';return}
+    if(dup(v,null)){$('err').textContent='That task is already on your list.';return}
+    $('err').textContent='';
+    todos.unshift({id:Date.now()+Math.random(),text:v,done:false});
+    $('newtask').value='';saveT();render();
+  };
+  $('newtask').oninput=function(){$('err').textContent=''};
+  $('clear').onclick=function(){todos=todos.filter(function(t){return !t.done});saveT();render()};
+  Array.prototype.forEach.call($('filters').children,function(b){
+    b.onclick=function(){
+      filter=b.getAttribute('data-f');
+      Array.prototype.forEach.call($('filters').children,function(x){x.setAttribute('aria-pressed',x===b)});
+      render();
+    };
+  });
+  render();
+
+  /* Quick links */
+  var links=load('ld.links',[{n:'Google',u:'https://www.google.com'},{n:'Calendar',u:'https://calendar.google.com'},{n:'GitHub',u:'https://github.com'}]);
+  function renderLinks(){
+    var box=$('links');box.innerHTML='';
+    links.forEach(function(l,i){
+      var w=document.createElement('span');w.className='link';
+      var a=document.createElement('a');a.href=l.u;a.target='_blank';a.rel='noopener noreferrer';a.textContent=l.n;
+      var x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','Remove link '+l.n);
+      x.onclick=function(){links.splice(i,1);save('ld.links',links);renderLinks()};
+      w.appendChild(a);w.appendChild(x);box.appendChild(w);
+    });
+  }
+  $('lform').onsubmit=function(e){
+    e.preventDefault();
+    var n=$('lname').value.trim(),u=$('lurl').value.trim();
+    if(!/^https?:\/\//i.test(u))return;
+    links.push({n:n,u:u});save('ld.links',links);renderLinks();
+    $('lname').value='';$('lurl').value='';
+  };
+  renderLinks();
+})();
+</script>
+</body>
+</html>
